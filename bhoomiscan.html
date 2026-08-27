@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BhoomiScan — Crop Health Advisory</title>
+<style>
+  :root{
+    --bg:#F2F5EC;
+    --bg-alt:#E7EDDD;
+    --ink:#1B2B1E;
+    --ink-soft:#4A5C4C;
+    --leaf:#1F4D2C;
+    --leaf-light:#3E7A4C;
+    --turmeric:#C8860D;
+    --turmeric-soft:#F0DBA6;
+    --rust:#A6431F;
+    --rust-soft:#F0C9B8;
+    --soil:#6B4A32;
+    --sky:#3C6E86;
+    --card:#FFFFFF;
+    --line:#D8DFC9;
+    --radius:14px;
+    --display: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: "SF Mono", "Roboto Mono", "Courier New", monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--body);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+  }
+  #app{
+    width:100%;
+    max-width:460px;
+    min-height:100vh;
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    border-left:1px solid var(--line);
+    border-right:1px solid var(--line);
+  }
+
+  /* ---------- HEADER ---------- */
+  header.top{
+    padding:18px 18px 14px;
+    background:var(--leaf);
+    color:#EFF3E6;
+    border-bottom:3px solid var(--turmeric);
+    position:sticky; top:0; z-index:20;
+  }
+  .brand-row{display:flex; align-items:center; justify-content:space-between;}
+  .brand{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:0.5px;
+  }
+  .brand small{
+    display:block;
+    font-family:var(--body);
+    font-weight:400;
+    font-size:10.5px;
+    letter-spacing:1.6px;
+    text-transform:uppercase;
+    color:#BFD3C0;
+    margin-top:2px;
+  }
+  .conn{
+    display:flex; align-items:center; gap:6px;
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.5px;
+    padding:5px 9px;
+    border-radius:99px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.18);
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:#57C26A; box-shadow:0 0 0 3px rgba(87,194,106,0.25);}
+  .dot.off{background:#E0A93C; box-shadow:0 0 0 3px rgba(224,169,60,0.25);}
+
+  /* ---------- TABS ---------- */
+  nav.tabs{
+    display:flex;
+    background:var(--card);
+    border-bottom:1px solid var(--line);
+    position:sticky; top:64px; z-index:19;
+  }
+  nav.tabs button{
+    flex:1;
+    border:none;
+    background:transparent;
+    padding:11px 4px 9px;
+    font-family:var(--body);
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:0.3px;
+    color:var(--ink-soft);
+    cursor:pointer;
+    border-bottom:3px solid transparent;
+  }
+  nav.tabs button.active{
+    color:var(--leaf);
+    border-bottom:3px solid var(--turmeric);
+  }
+
+  main{flex:1; padding:16px 16px 90px;}
+  section.tab{display:none;}
+  section.tab.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  h2.section-title{
+    font-family:var(--display);
+    font-size:19px;
+    margin:4px 0 12px;
+    color:var(--leaf);
+  }
+  p.lede{color:var(--ink-soft); font-size:13.5px; line-height:1.5; margin:0 0 16px;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:10.5px;
+    letter-spacing:1.4px;
+    text-transform:uppercase;
+    color:var(--soil);
+    margin-bottom:6px;
+    display:block;
+  }
+
+  /* ---------- SCAN TAB ---------- */
+  select, .field-select{
+    width:100%;
+    padding:11px 12px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:var(--bg-alt);
+    font-family:var(--body);
+    font-size:14px;
+    color:var(--ink);
+    margin-bottom:12px;
+  }
+  .dropzone{
+    border:2px dashed #B9C7A5;
+    border-radius:var(--radius);
+    background:var(--bg-alt);
+    padding:26px 14px;
+    text-align:center;
+    cursor:pointer;
+    position:relative;
+    overflow:hidden;
+  }
+  .dropzone:active{background:#DEE7CC;}
+  .dropzone .icon{font-size:30px; margin-bottom:6px;}
+  .dropzone .hint{font-size:12.5px; color:var(--ink-soft);}
+  input[type=file]{display:none;}
+
+  .preview-wrap{
+    position:relative;
+    border-radius:var(--radius);
+    overflow:hidden;
+    border:1px solid var(--line);
+    margin-bottom:12px;
+    background:#000;
+  }
+  .preview-wrap img{display:block; width:100%; max-height:320px; object-fit:cover;}
+  .scanline{
+    position:absolute; left:0; right:0; height:2px;
+    background:linear-gradient(90deg, transparent, #7CF2A1, transparent);
+    box-shadow:0 0 10px 2px #7CF2A1;
+    top:0;
+    animation:scan 1.6s linear infinite;
+  }
+  @keyframes scan{0%{top:0%;} 100%{top:100%;}}
+  .analyzing-badge{
+    position:absolute; top:10px; left:10px;
+    background:rgba(0,0,0,0.55); color:#EFF3E6;
+    font-family:var(--mono); font-size:11px; letter-spacing:0.5px;
+    padding:5px 9px; border-radius:99px;
+  }
+
+  button.primary{
+    width:100%;
+    background:var(--leaf);
+    color:#EFF3E6;
+    border:none;
+    padding:13px;
+    border-radius:10px;
+    font-family:var(--body);
+    font-weight:700;
+    font-size:14.5px;
+    letter-spacing:0.3px;
+    cursor:pointer;
+  }
+  button.primary:disabled{background:#9BB1A0; cursor:not-allowed;}
+  button.ghost{
+    width:100%;
+    background:transparent;
+    color:var(--leaf);
+    border:1.5px solid var(--leaf);
+    padding:11px;
+    border-radius:10px;
+    font-weight:700;
+    font-size:13.5px;
+    cursor:pointer;
+    margin-top:8px;
+  }
+
+  .disclaimer{
+    font-size:11.5px;
+    color:var(--soil);
+    background:var(--turmeric-soft);
+    border:1px solid #E0C574;
+    border-radius:10px;
+    padding:10px 12px;
+    line-height:1.5;
+    margin-top:14px;
+  }
+
+  /* ---------- RESULT / INSPECTION CARD ---------- */
+  .inspect-card{
+    border:2px dashed var(--soil);
+    border-radius:var(--radius);
+    background:var(--card);
+    padding:18px;
+    position:relative;
+    margin-bottom:14px;
+  }
+  .inspect-card::before{
+    content:"FIELD REPORT";
+    position:absolute; top:-11px; left:14px;
+    background:var(--turmeric);
+    color:#221802;
+    font-family:var(--mono);
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:1.5px;
+    padding:3px 8px;
+    border-radius:5px;
+  }
+  .diag-row{display:flex; align-items:center; gap:16px;}
+  .gauge-wrap{flex:0 0 auto;}
+  .diag-info{flex:1;}
+  .diag-disease{
+    font-family:var(--display);
+    font-size:19px;
+    color:var(--ink);
+    margin:0 0 3px;
+  }
+  .diag-crop{font-size:12px; color:var(--ink-soft); margin-bottom:8px;}
+  .sev-pill{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:10.5px;
+    letter-spacing:0.6px;
+    padding:3px 9px;
+    border-radius:99px;
+    font-weight:700;
+  }
+  .sev-low{background:#D7EEDA; color:var(--leaf);}
+  .sev-moderate{background:var(--turmeric-soft); color:#7A5806;}
+  .sev-high{background:#F3D2C4; color:#8A3A1B;}
+  .sev-severe{background:var(--rust-soft); color:var(--rust);}
+
+  .breakdown-title{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:1px;
+    text-transform:uppercase; color:var(--soil); margin:16px 0 8px;
+  }
+  .bar-row{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
+  .bar-label{width:118px; font-size:12px; color:var(--ink-soft); flex-shrink:0;}
+  .bar-track{flex:1; height:8px; background:var(--bg-alt); border-radius:99px; overflow:hidden;}
+  .bar-fill{height:100%; border-radius:99px; background:var(--leaf-light);}
+  .bar-pct{width:38px; text-align:right; font-family:var(--mono); font-size:11.5px; color:var(--ink-soft); flex-shrink:0;}
+
+  .treat-list{margin:10px 0 0; padding-left:18px;}
+  .treat-list li{font-size:13px; line-height:1.55; margin-bottom:6px; color:var(--ink);}
+  .treat-heading{font-weight:700; font-size:12.5px; color:var(--leaf); margin:14px 0 4px; letter-spacing:0.2px;}
+
+  .history-item{
+    display:flex; gap:10px; align-items:center;
+    padding:10px 0; border-bottom:1px solid var(--line);
+  }
+  .history-item img{width:44px; height:44px; border-radius:8px; object-fit:cover; flex-shrink:0;}
+  .history-item .hi-main{flex:1;}
+  .history-item .hi-name{font-size:13px; font-weight:600;}
+  .history-item .hi-meta{font-size:11px; color:var(--ink-soft); font-family:var(--mono);}
+  .empty-state{
+    text-align:center; padding:30px 10px; color:var(--ink-soft); font-size:13px;
+  }
+
+  /* ---------- RISK TAB ---------- */
+  .slider-row{margin-bottom:16px;}
+  .slider-label{display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;}
+  .slider-label b{font-family:var(--mono); color:var(--sky);}
+  input[type=range]{
+    width:100%; accent-color:var(--sky); height:22px;
+  }
+  .risk-item{margin-bottom:14px;}
+  .risk-top{display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;}
+  .risk-top .name{font-weight:600;}
+  .risk-top .lvl{font-family:var(--mono); font-size:11px; font-weight:700;}
+  .risk-track{height:9px; background:var(--bg-alt); border-radius:99px; overflow:hidden;}
+  .risk-fill{height:100%; border-radius:99px;}
+  .risk-note{font-size:11.5px; color:var(--ink-soft); margin-top:5px; line-height:1.5;}
+
+  /* ---------- ABOUT ---------- */
+  .arch-row{display:flex; gap:10px; margin-bottom:10px; align-items:flex-start;}
+  .arch-num{
+    font-family:var(--mono); font-size:11px; color:var(--turmeric); font-weight:700;
+    width:20px; flex-shrink:0; padding-top:1px;
+  }
+  .arch-body b{display:block; font-size:13px; margin-bottom:2px;}
+  .arch-body span{font-size:12.5px; color:var(--ink-soft); line-height:1.5;}
+
+  footer.tabbar{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:460px;
+    background:var(--card); border-top:1px solid var(--line);
+    display:flex; padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    z-index:30;
+  }
+  footer.tabbar button{
+    flex:1; background:none; border:none; display:flex; flex-direction:column;
+    align-items:center; gap:3px; padding:5px 2px; cursor:pointer; color:var(--ink-soft);
+    font-family:var(--body); font-size:10px; font-weight:600; letter-spacing:0.2px;
+  }
+  footer.tabbar button .ic{font-size:18px;}
+  footer.tabbar button.active{color:var(--leaf);}
+
+  ::-webkit-scrollbar{width:0;height:0;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="top">
+    <div class="brand-row">
+      <div class="brand">BhoomiScan
+        <small>Crop Health Advisory · Prototype</small>
+      </div>
+      <div class="conn" id="connBadge">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">On-device</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="scan" class="active">Scan</button>
+    <button data-tab="diagnosis">Diagnosis</button>
+    <button data-tab="risk">Outbreak Risk</button>
+    <button data-tab="history">History</button>
+    <button data-tab="about">About</button>
+  </nav>
+
+  <main>
+
+    <!-- SCAN TAB -->
+    <section class="tab active" id="tab-scan">
+      <h2 class="section-title">Scan a leaf</h2>
+      <p class="lede">Choose the crop, then capture or upload a photo of the affected leaf. Analysis runs entirely on this device — no upload, no signal required.</p>
+
+      <span class="eyebrow">Crop</span>
+      <select id="cropSelect">
+        <option value="tomato">Tomato</option>
+        <option value="wheat">Wheat</option>
+        <option value="cotton">Cotton</option>
+        <option value="paddy">Paddy (Rice)</option>
+        <option value="chilli">Chilli</option>
+      </select>
+
+      <div id="dropzone" class="dropzone">
+        <div class="icon">🌿</div>
+        <div class="hint"><b>Tap to capture or upload a leaf photo</b><br>JPG or PNG · works offline</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" capture="environment">
+
+      <div id="previewArea"></div>
+
+      <button class="primary" id="analyzeBtn" disabled>Analyze leaf</button>
+
+      <div class="disclaimer">
+        <b>Prototype notice.</b> This build uses an on-device rule-based vision engine (color + lesion-pattern heuristics) to demonstrate the full scan → diagnosis → advisory pipeline offline. A production version replaces this with a trained CNN (MobileNetV3 / EfficientNet-Lite, quantized to TFLite) for field-grade accuracy — see About.
+      </div>
+    </section>
+
+    <!-- DIAGNOSIS TAB -->
+    <section class="tab" id="tab-diagnosis">
+      <h2 class="section-title">Diagnosis</h2>
+      <div id="diagnosisContent">
+        <div class="empty-state">No scan yet. Run a scan from the Scan tab to see a diagnosis and treatment plan here.</div>
+      </div>
+    </section>
+
+    <!-- RISK TAB -->
+    <section class="tab" id="tab-risk">
+      <h2 class="section-title">Outbreak risk forecast</h2>
+      <p class="lede">Set current field conditions to estimate short-term disease pressure for the selected crop. In production this reads live from IMD weather data and satellite soil-moisture feeds; here you can move the sliders yourself.</p>
+
+      <div class="card">
+        <span class="eyebrow">Crop</span>
+        <select id="riskCropSelect">
+          <option value="tomato">Tomato</option>
+          <option value="wheat">Wheat</option>
+          <option value="cotton">Cotton</option>
+          <option value="paddy">Paddy (Rice)</option>
+          <option value="chilli">Chilli</option>
+        </select>
+
+        <div class="slider-row">
+          <div class="slider-label"><span>Avg. temperature</span><b id="tempVal">27°C</b></div>
+          <input type="range" id="tempSlider" min="10" max="42" value="27">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Relative humidity</span><b id="humVal">70%</b></div>
+          <input type="range" id="humSlider" min="20" max="100" value="70">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Rainfall, last 7 days</span><b id="rainVal">30mm</b></div>
+          <input type="range" id="rainSlider" min="0" max="150" value="30">
+        </div>
+      </div>
+
+      <div class="card" id="riskResults"></div>
+    </section>
+
+    <!-- HISTORY TAB -->
+    <section class="tab" id="tab-history">
+      <h2 class="section-title">Scan history</h2>
+      <p class="lede">Stored on this device for the current session only, so it works fully offline.</p>
+      <div class="card" id="historyList">
+        <div class="empty-state">Your scanned leaves will appear here.</div>
+      </div>
+    </section>
+
+    <!-- ABOUT TAB -->
+    <section class="tab" id="tab-about">
+      <h2 class="section-title">How this is built</h2>
+      <p class="lede">BhoomiScan is a working prototype of the requirements below. Each piece is either functionally demonstrated on-device now, or scoped for the production build.</p>
+
+      <div class="card">
+        <span class="eyebrow">Working in this prototype</span>
+        <div class="arch-row"><div class="arch-num">01</div><div class="arch-body"><b>On-device vision pipeline</b><span>Canvas-based pixel analysis (HSV color classification + lesion/spot texture scoring) runs fully in-browser — genuinely zero network calls, so it works in low or no connectivity.</span></div></div>
+        <div class="arch-row"><div class="arch-num">02</div><div class="arch-body"><b>Rule-based diagnosis engine</b><span>5 crops × 2 diseases each, matched against symptom color/lesion signatures, with confidence scoring and severity banding.</span></div></div>
+        <div class="arch-row"><div class="arch-num">03</div><div class="arch-body"><b>Treatment advisory</b><span>Cultural, mechanical and chemical-class recommendations per disease, deliberately without exact dosages — always routed to local Krishi Vigyan Kendra / extension officer for application rates.</span></div></div>
+        <div class="arch-row"><div class="arch-num">04</div><div class="arch-body"><b>Outbreak risk model</b><span>Rule-based scoring of temperature, humidity and rainfall against known disease-favorable conditions per crop.</span></div></div>
+      </div>
+
+      <div class="card">
+        <span class="eyebrow">Production roadmap</span>
+        <div class="arch-row"><div class="arch-num">05</div><div class="arch-body"><b>Trained CNN classifier</b><span>Replace the heuristic engine with a MobileNetV3/EfficientNet-Lite model fine-tuned on field-condition images (not just lab datasets like PlantVillage), quantized and shipped as TFLite/TF.js for true on-device inference. Target accuracy is a benchmark to earn, not a given — real field accuracy for multi-class leaf disease models typically lands 85–93% before extensive domain-specific tuning.</span></div></div>
+        <div class="arch-row"><div class="arch-num">06</div><div class="arch-body"><b>PWA + service worker</b><span>Full offline install, background sync of scan history when connectivity returns, and a model-update channel that pulls new weights over Wi-Fi only.</span></div></div>
+        <div class="arch-row"><div class="arch-num">07</div><div class="arch-body"><b>Live weather integration</b><span>IMD/Agromet block-level forecasts plus historical outbreak records to replace manually-set sliders with real automatic risk alerts.</span></div></div>
+        <div class="arch-row"><div class="arch-num">08</div><div class="arch-body"><b>Localization</b><span>Hindi, Telugu and other regional-language UI and advisory text, reviewed by agronomists for terminology accuracy before shipping — not machine-translated, since incorrect agronomic terms could mislead farmers.</span></div></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="tabbar">
+    <button data-tab="scan" class="active"><span class="ic">📷</span>Scan</button>
+    <button data-tab="diagnosis"><span class="ic">🩺</span>Diagnosis</button>
+    <button data-tab="risk"><span class="ic">⛅</span>Risk</button>
+    <button data-tab="history"><span class="ic">🗂</span>History</button>
+    <button data-tab="about"><span class="ic">ℹ️</span>About</button>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+
+  /* ---------------- TAB NAVIGATION ---------------- */
+  const topTabs = document.querySelectorAll('nav.tabs button');
+  const bottomTabs = document.querySelectorAll('footer.tabbar button');
+  const sections = document.querySelectorAll('section.tab');
+
+  function goTab(name){
+    sections.forEach(s => s.classList.toggle('active', s.id === 'tab-' + name));
+    topTabs.forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    bottomTabs.forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    window.scrollTo(0,0);
+  }
+  topTabs.forEach(b => b.addEventListener('click', () => goTab(b.dataset.tab)));
+  bottomTabs.forEach(b => b.addEventListener('click', () => goTab(b.dataset.tab)));
+
+  /* ---------------- CONNECTIVITY BADGE ---------------- */
+  function updateConn(){
+    const dot = document.getElementById('connDot');
+    const txt = document.getElementById('connText');
+    if(navigator.onLine){
+      dot.classList.remove('off');
+      txt.textContent = 'On-device';
+    } else {
+      dot.classList.add('off');
+      txt.textContent = 'Offline · still works';
+    }
+  }
+  window.addEventListener('online', updateConn);
+  window.addEventListener('offline', updateConn);
+  updateConn();
+
+  /* ---------------- DISEASE KNOWLEDGE BASE ---------------- */
+  // Target color-profile signatures (fractions) + spot/texture score per disease.
+  // g=green y=yellow br=brown bl=black gr=grey/white or=orange/rust
+  const DB = {
+    tomato: {
+      label: "Tomato",
+      diseases: {
+        healthy: {name:"Healthy", profile:{g:.85,y:.05,br:.02,bl:.01,gr:.01,or:.01}, spot:.08,
+          treat:{cultural:["Maintain current spacing and staking for airflow.","Continue routine field scouting every 4-5 days."], chemical:["No treatment needed."]}},
+        early_blight: {name:"Early Blight (Alternaria solani)", profile:{g:.55,y:.10,br:.25,bl:.05,gr:.03,or:.02}, spot:.62,
+          treat:{cultural:["Remove and destroy lower infected leaves immediately.","Avoid overhead irrigation; water at the base in early morning.","Rotate away from tomato/potato family for 2 seasons."],
+                 chemical:["Apply a protectant fungicide from the mancozeb or chlorothalonil class at first symptom.","Alternate fungicide chemical classes to delay resistance."]}},
+        late_blight: {name:"Late Blight (Phytophthora infestans)", profile:{g:.45,y:.10,br:.15,bl:.20,gr:.05,or:.02}, spot:.55,
+          treat:{cultural:["Destroy infected plants — this pathogen spreads fast in cool, wet weather.","Improve drainage and avoid working in wet fields to limit spread.","Do not compost infected material."],
+                 chemical:["Apply a copper-based or systemic fungicide preventively before rain events in high-risk weeks.","Act within 24-48 hours of first spotting — late blight can destroy a field within days."]}}
+      }
+    },
+    wheat: {
+      label: "Wheat",
+      diseases: {
+        healthy: {name:"Healthy", profile:{g:.85,y:.05,br:.02,bl:.01,gr:.02,or:.01}, spot:.08,
+          treat:{cultural:["Continue normal irrigation and nitrogen schedule."], chemical:["No treatment needed."]}},
+        leaf_rust: {name:"Leaf Rust (Puccinia triticina)", profile:{g:.60,y:.05,br:.05,bl:.02,gr:.03,or:.25}, spot:.45,
+          treat:{cultural:["Scout fields weekly during humid, mild-temperature spells (15-25°C) when rust spreads fastest.","Favor rust-resistant wheat varieties in the next sowing cycle."],
+                 chemical:["Apply a triazole-class fungicide at first pustule sighting.","A second spray 15-20 days later is often needed if conditions stay favorable."]}},
+        powdery_mildew: {name:"Powdery Mildew", profile:{g:.55,y:.05,br:.03,bl:.01,gr:.34,or:.02}, spot:.25,
+          treat:{cultural:["Avoid excess nitrogen, which encourages dense canopy and mildew.","Improve row spacing for airflow."],
+                 chemical:["Sulfur-based or triazole fungicide at first white powdery patches."]}}
+      }
+    },
+    cotton: {
+      label: "Cotton",
+      diseases: {
+        healthy: {name:"Healthy", profile:{g:.85,y:.05,br:.02,bl:.01,gr:.02,or:.01}, spot:.08,
+          treat:{cultural:["Maintain current irrigation and scouting routine."], chemical:["No treatment needed."]}},
+        bacterial_blight: {name:"Bacterial Blight (Angular Leaf Spot)", profile:{g:.55,y:.05,br:.20,bl:.15,gr:.03,or:.02}, spot:.60,
+          treat:{cultural:["Use certified disease-free seed for the next crop.","Avoid working fields when foliage is wet — bacteria spread on contact.","Remove and destroy severely infected plants."],
+                 chemical:["Copper-based bactericide spray at early lesion stage.","Seed treatment with an approved bactericide before next sowing."]}},
+        grey_mildew: {name:"Grey Mildew", profile:{g:.55,y:.05,br:.03,bl:.01,gr:.34,or:.02}, spot:.22,
+          treat:{cultural:["Improve field drainage; grey mildew favors humid, poorly aerated canopy."],
+                 chemical:["Sulfur or triazole fungicide at first grey patch sighting."]}}
+      }
+    },
+    paddy: {
+      label: "Paddy (Rice)",
+      diseases: {
+        healthy: {name:"Healthy", profile:{g:.85,y:.05,br:.02,bl:.01,gr:.02,or:.01}, spot:.08,
+          treat:{cultural:["Continue normal water and nutrient management."], chemical:["No treatment needed."]}},
+        blast: {name:"Rice Blast (Magnaporthe oryzae)", profile:{g:.50,y:.05,br:.15,bl:.10,gr:.18,or:.02}, spot:.65,
+          treat:{cultural:["Avoid excess nitrogen — lush growth is more blast-susceptible.","Maintain thin, continuous flooding rather than alternate wetting-drying during high-risk weeks.","Use blast-resistant varieties where available."],
+                 chemical:["Tricyclazole-class fungicide at first spindle-shaped lesion.","Preventive spray recommended if humidity has stayed above 90% for several nights."]}},
+        bacterial_blight: {name:"Bacterial Leaf Blight", profile:{g:.45,y:.35,br:.05,bl:.02,gr:.03,or:.01}, spot:.20,
+          treat:{cultural:["Avoid excess nitrogen and deep standing water, both of which favor spread.","Use resistant varieties and clean, certified seed."],
+                 chemical:["Copper-based bactericide at first tip-yellowing symptom.","No effective curative chemical once wilting starts — prevention is key."]}}
+      }
+    },
+    chilli: {
+      label: "Chilli",
+      diseases: {
+        healthy: {name:"Healthy", profile:{g:.85,y:.05,br:.02,bl:.01,gr:.02,or:.01}, spot:.08,
+          treat:{cultural:["Continue normal irrigation and scouting routine."], chemical:["No treatment needed."]}},
+        anthracnose: {name:"Anthracnose (Die-back)", profile:{g:.50,y:.05,br:.15,bl:.25,gr:.03,or:.02}, spot:.68,
+          treat:{cultural:["Remove and destroy infected fruit and leaves promptly — spores spread via splash from debris.","Avoid overhead irrigation during fruiting.","Rotate out of chilli/solanaceous crops for a season."],
+                 chemical:["Protectant fungicide (mancozeb-class) from early flowering as prevention in humid weeks.","Curative fungicide at first sunken dark spot on fruit or leaf."]}},
+        leaf_curl_virus: {name:"Leaf Curl Virus (whitefly-transmitted)", profile:{g:.55,y:.32,br:.03,bl:.01,gr:.03,or:.01}, spot:.15,
+          treat:{cultural:["Control whitefly vector with yellow sticky traps and reflective mulch.","Rogue out and remove severely curled/stunted plants early to reduce virus source.","Avoid planting near older infected fields."],
+                 chemical:["Targeted insecticide against whitefly population (rotate modes of action) — the virus itself has no direct cure, so vector control is the treatment."]}}
+      }
+    }
+  };
+
+  const cropSelect = document.getElementById('cropSelect');
+  const riskCropSelect = document.getElementById('riskCropSelect');
+
+  /* ---------------- SCAN FLOW ---------------- */
+  const dropzone = document.getElementById('fileInput') ? null : null;
+  const fileInput = document.getElementById('fileInput');
+  const dz = document.getElementById('dropzone');
+  const previewArea = document.getElementById('previewArea');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  let currentImage = null; // HTMLImageElement
+  let currentDataUrl = null;
+  const history = []; // in-memory only (no localStorage in artifacts)
+
+  dz.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      currentDataUrl = ev.target.result;
+      const img = new Image();
+      img.onload = () => {
+        currentImage = img;
+        renderPreview(currentDataUrl, false);
+        analyzeBtn.disabled = false;
+      };
+      img.src = currentDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function renderPreview(src, analyzing){
+    previewArea.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'preview-wrap';
+    const img = document.createElement('img');
+    img.src = src;
+    wrap.appendChild(img);
+    if(analyzing){
+      const line = document.createElement('div');
+      line.className = 'scanline';
+      wrap.appendChild(line);
+      const badge = document.createElement('div');
+      badge.className = 'analyzing-badge';
+      badge.textContent = 'Analyzing on-device…';
+      wrap.appendChild(badge);
+    }
+    previewArea.appendChild(wrap);
+  }
+
+  analyzeBtn.addEventListener('click', () => {
+    if(!currentImage) return;
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = 'Analyzing…';
+    renderPreview(currentDataUrl, true);
+    // simulate brief on-device processing time so the scanline is visible
+    setTimeout(() => {
+      const crop = cropSelect.value;
+      const result = analyzeImage(currentImage, crop);
+      renderDiagnosis(crop, result, currentDataUrl);
+      history.unshift({crop, result, thumb: currentDataUrl, time: new Date()});
+      renderHistory();
+      renderPreview(currentDataUrl, false);
+      analyzeBtn.disabled = false;
+      analyzeBtn.textContent = 'Analyze leaf';
+      goTab('diagnosis');
+    }, 900);
+  });
+
+  /* ---------------- CORE PIXEL ANALYSIS ---------------- */
+  function analyzeImage(img, cropKey){
+    const canvas = document.createElement('canvas');
+    const W = 160, H = 160;
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    // cover-fit draw
+    const scale = Math.max(W / img.width, H / img.height);
+    const sw = img.width * scale, sh = img.height * scale;
+    ctx.drawImage(img, (W - sw) / 2, (H - sh) / 2, sw, sh);
+    const data = ctx.getImageData(0, 0, W, H).data;
+
+    let counts = {g:0,y:0,br:0,bl:0,gr:0,or:0,other:0};
+    let total = 0;
+    // grid for texture/spot scoring
+    const grid = 16;
+    const cell = Math.floor(W / grid);
+    const cellGreen = new Array(grid*grid).fill(0);
+    const cellCount = new Array(grid*grid).fill(0);
+
+    for(let py=0; py<H; py++){
+      for(let px=0; px<W; px++){
+        const idx = (py*W+px)*4;
+        const r = data[idx], gC = data[idx+1], b = data[idx+2], a = data[idx+3];
+        if(a < 100) continue;
+        const [h,s,v] = rgbToHsv(r,gC,b);
+        total++;
+        let bucket = classify(h,s,v);
+        counts[bucket]++;
+
+        const gx = Math.min(grid-1, Math.floor(px/cell));
+        const gy = Math.min(grid-1, Math.floor(py/cell));
+        const gi = gy*grid+gx;
+        cellCount[gi]++;
+        if(bucket === 'g') cellGreen[gi]++;
+      }
+    }
+    if(total === 0) total = 1;
+    const frac = {};
+    Object.keys(counts).forEach(k => frac[k] = counts[k]/total);
+
+    // spot score: variance of "greenness" across grid cells -> patchy = disease, uniform = healthy/diffuse
+    let greenRatios = [];
+    for(let i=0;i<grid*grid;i++){
+      if(cellCount[i] > 4) greenRatios.push(cellGreen[i]/cellCount[i]);
+    }
+    const mean = greenRatios.reduce((a,b)=>a+b,0) / (greenRatios.length||1);
+    const variance = greenRatios.reduce((a,b)=>a+(b-mean)*(b-mean),0) / (greenRatios.length||1);
+    const spotScore = Math.min(1, variance * 6); // scaled heuristic 0-1
+
+    // score against each disease profile for this crop
+    const diseases = DB[cropKey].diseases;
+    const scores = {};
+    Object.keys(diseases).forEach(key => {
+      const p = diseases[key].profile;
+      const dist = Math.abs(frac.g-p.g) + Math.abs(frac.y-p.y) + Math.abs(frac.br-p.br) +
+                   Math.abs(frac.bl-p.bl) + Math.abs(frac.gr-p.gr) + Math.abs(frac.or-p.or) +
+                   0.6*Math.abs(spotScore - diseases[key].spot);
+      scores[key] = Math.max(0, 2.2 - dist); // higher is better
+    });
+    // softmax-ish normalize to confidence %
+    const vals = Object.values(scores);
+    const maxV = Math.max(...vals);
+    const exps = {};
+    let sumExp = 0;
+    Object.keys(scores).forEach(k => { exps[k] = Math.exp((scores[k]-maxV)*4); sumExp += exps[k]; });
+    const confidence = {};
+    Object.keys(scores).forEach(k => confidence[k] = exps[k]/sumExp);
+
+    // winner
+    let winner = Object.keys(confidence).reduce((a,b)=> confidence[a] > confidence[b] ? a : b);
+    const affectedPct = Math.round((1 - frac.g) * 100);
+    let severity = 'Low';
+    if(winner !== 'healthy'){
+      if(affectedPct >= 55) severity = 'Severe';
+      else if(affectedPct >= 35) severity = 'High';
+      else if(affectedPct >= 18) severity = 'Moderate';
+      else severity = 'Low';
+    } else {
+      severity = 'Low';
+    }
+
+    return { frac, spotScore, confidence, winner, affectedPct, severity };
+  }
+
+  function rgbToHsv(r,g,b){
+    r/=255; g/=255; b/=255;
+    const max = Math.max(r,g,b), min = Math.min(r,g,b);
+    const d = max-min;
+    let h = 0;
+    if(d !== 0){
+      if(max === r) h = 60*(((g-b)/d)%6);
+      else if(max === g) h = 60*(((b-r)/d)+2);
+      else h = 60*(((r-g)/d)+4);
+    }
+    if(h < 0) h += 360;
+    const s = max === 0 ? 0 : d/max;
+    const v = max;
+    return [h,s,v];
+  }
+
+  function classify(h,s,v){
+    if(v < 0.22) return 'bl'; // black/dark lesion
+    if(s < 0.16 && v >= 0.35) return 'gr'; // grey/white powdery
+    if(h >= 65 && h <= 175) return 'g'; // green
+    if(h >= 40 && h < 65) return 'y'; // yellow
+    if(h >= 14 && h < 40){
+      return v < 0.55 ? 'br' : 'or'; // dark orange-brown = brown, bright = rust-orange
+    }
+    if(h < 14 || h >= 340) return v < 0.5 ? 'br' : 'or';
+    return 'other';
+  }
+
+  /* ---------------- RENDER DIAGNOSIS ---------------- */
+  function renderDiagnosis(cropKey, result, thumb){
+    const diseases = DB[cropKey].diseases;
+    const winnerInfo = diseases[result.winner];
+    const confPct = Math.round(result.confidence[result.winner]*100);
+    const sevClass = 'sev-' + result.severity.toLowerCase();
+
+    const gaugeSvg = buildGauge(confPct, result.winner === 'healthy' ? '#3E7A4C' : '#A6431F');
+
+    let breakdownRows = Object.keys(diseases).map(key => {
+      const pct = Math.round(result.confidence[key]*100);
+      return `<div class="bar-row">
+        <div class="bar-label">${diseases[key].name.split(' (')[0]}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${key===result.winner ? (key==='healthy'?'#3E7A4C':'#A6431F') : '#B9C7A5'}"></div></div>
+        <div class="bar-pct">${pct}%</div>
+      </div>`;
+    }).join('');
+
+    let treatHtml = '';
+    if(result.winner !== 'healthy'){
+      treatHtml = `
+        <div class="treat-heading">Cultural &amp; mechanical control</div>
+        <ul class="treat-list">${winnerInfo.treat.cultural.map(t=>`<li>${t}</li>`).join('')}</ul>
+        <div class="treat-heading">Chemical control (class-level)</div>
+        <ul class="treat-list">${winnerInfo.treat.chemical.map(t=>`<li>${t}</li>`).join('')}</ul>
+        <div class="disclaimer" style="margin-top:12px;">Dosage and approved product names deliberately omitted — confirm exact formulation and rate with your local Krishi Vigyan Kendra or agriculture extension officer before spraying.</div>
+      `;
+    } else {
+      treatHtml = `<ul class="treat-list">${winnerInfo.treat.cultural.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+    }
+
+    document.getElementById('diagnosisContent').innerHTML = `
+      <div class="inspect-card">
+        <div class="diag-row">
+          <div class="gauge-wrap">${gaugeSvg}</div>
+          <div class="diag-info">
+            <div class="diag-disease">${winnerInfo.name}</div>
+            <div class="diag-crop">${DB[cropKey].label} · ${new Date().toLocaleTimeString()}</div>
+            <span class="sev-pill ${sevClass}">${result.severity.toUpperCase()} SEVERITY</span>
+          </div>
+        </div>
+        <div class="breakdown-title">Confidence breakdown</div>
+        ${breakdownRows}
+        <div class="breakdown-title">Estimated leaf area affected</div>
+        <div class="bar-row">
+          <div class="bar-label">Affected area</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${result.affectedPct}%; background:var(--rust)"></div></div>
+          <div class="bar-pct">${result.affectedPct}%</div>
+        </div>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Recommended action</span>
+        ${treatHtml}
+      </div>
+    `;
+  }
+
+  function buildGauge(pct, color){
+    const r = 30, c = 2*Math.PI*r;
+    const off = c - (c*pct/100);
+    return `<svg width="76" height="76" viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r="${r}" stroke="#E7EDDD" stroke-width="8" fill="none"/>
+      <circle cx="38" cy="38" r="${r}" stroke="${color}" stroke-width="8" fill="none"
+        stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round"
+        transform="rotate(-90 38 38)"/>
+      <text x="38" y="43" text-anchor="middle" font-family="SF Mono, monospace" font-size="16" font-weight="700" fill="${color}">${pct}%</text>
+    </svg>`;
+  }
+
+  /* ---------------- HISTORY ---------------- */
+  function renderHistory(){
+    const el = document.getElementById('historyList');
+    if(history.length === 0){
+      el.innerHTML = '<div class="empty-state">Your scanned leaves will appear here.</div>';
+      return;
+    }
+    el.innerHTML = history.map(h => {
+      const info = DB[h.crop].diseases[h.result.winner];
+      const conf = Math.round(h.result.confidence[h.result.winner]*100);
+      return `<div class="history-item">
+        <img src="${h.thumb}">
+        <div class="hi-main">
+          <div class="hi-name">${info.name}</div>
+          <div class="hi-meta">${DB[h.crop].label} · ${conf}% conf · ${h.time.toLocaleTimeString()}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  /* ---------------- OUTBREAK RISK ---------------- */
+  const tempSlider = document.getElementById('tempSlider');
+  const humSlider = document.getElementById('humSlider');
+  const rainSlider = document.getElementById('rainSlider');
+  const tempVal = document.getElementById('tempVal');
+  const humVal = document.getElementById('humVal');
+  const rainVal = document.getElementById('rainVal');
+
+  // ideal condition centers per disease: {temp:[lo,hi], hum:[lo,hi], rainPref:'high'|'low'|'any'}
+  const RISK_RULES = {
+    tomato: {
+      early_blight: {temp:[24,29], hum:[80,100], rain:'med', label:"Early Blight"},
+      late_blight:  {temp:[15,22], hum:[85,100], rain:'high', label:"Late Blight"}
+    },
+    wheat: {
+      leaf_rust: {temp:[18,25], hum:[60,85], rain:'med', label:"Leaf Rust"},
+      powdery_mildew: {temp:[18,24], hum:[40,70], rain:'low', label:"Powdery Mildew"}
+    },
+    cotton: {
+      bacterial_blight: {temp:[26,32], hum:[80,100], rain:'high', label:"Bacterial Blight"},
+      grey_mildew: {temp:[28,34], hum:[65,85], rain:'med', label:"Grey Mildew"}
+    },
+    paddy: {
+      blast: {temp:[24,28], hum:[90,100], rain:'med', label:"Rice Blast"},
+      bacterial_blight: {temp:[27,33], hum:[80,100], rain:'high', label:"Bacterial Leaf Blight"}
+    },
+    chilli: {
+      anthracnose: {temp:[25,30], hum:[80,100], rain:'high', label:"Anthracnose"},
+      leaf_curl_virus: {temp:[30,38], hum:[20,45], rain:'low', label:"Leaf Curl Virus (whitefly)"}
+    }
+  };
+
+  function riskScore(temp, hum, rain, rule){
+    const tScore = rangeScore(temp, rule.temp[0], rule.temp[1]);
+    const hScore = rangeScore(hum, rule.hum[0], rule.hum[1]);
+    let rScore;
+    if(rule.rain === 'high') rScore = Math.min(1, rain/90);
+    else if(rule.rain === 'low') rScore = Math.min(1, (60-rain)/60 < 0 ? 0 : (60-rain)/60);
+    else rScore = 1 - Math.min(1, Math.abs(rain-40)/60);
+    return Math.round(100 * (tScore*0.4 + hScore*0.4 + rScore*0.2));
+  }
+  function rangeScore(v, lo, hi){
+    if(v >= lo && v <= hi) return 1;
+    const d = v < lo ? lo-v : v-hi;
+    return Math.max(0, 1 - d/15);
+  }
+
+  function riskColor(score){
+    if(score >= 70) return '#A6431F';
+    if(score >= 45) return '#C8860D';
+    if(score >= 20) return '#3E7A4C';
+    return '#8FAE93';
+  }
+  function riskLabel(score){
+    if(score >= 70) return 'HIGH';
+    if(score >= 45) return 'ELEVATED';
+    if(score >= 20) return 'LOW';
+    return 'MINIMAL';
+  }
+  function riskAdvice(score, label){
+    if(score >= 70) return `Conditions strongly favor ${label}. Scout daily and consider a preventive spray in the next 24-48 hours.`;
+    if(score >= 45) return `Watch closely — conditions are moderately favorable for ${label}. Increase scouting to every 2-3 days.`;
+    if(score >= 20) return `Low pressure for ${label} at current conditions. Routine weekly scouting is sufficient.`;
+    return `Conditions are unfavorable for ${label} right now.`;
+  }
+
+  function renderRisk(){
+    const t = parseInt(tempSlider.value), h = parseInt(humSlider.value), r = parseInt(rainSlider.value);
+    tempVal.textContent = t + '°C';
+    humVal.textContent = h + '%';
+    rainVal.textContent = r + 'mm';
+    const crop = riskCropSelect.value;
+    const rules = RISK_RULES[crop];
+    let html = '';
+    Object.keys(rules).forEach(key => {
+      const rule = rules[key];
+      const score = riskScore(t,h,r,rule);
+      const color = riskColor(score);
+      html += `<div class="risk-item">
+        <div class="risk-top"><span class="name">${rule.label}</span><span class="lvl" style="color:${color}">${riskLabel(score)} · ${score}</span></div>
+        <div class="risk-track"><div class="risk-fill" style="width:${score}%; background:${color}"></div></div>
+        <div class="risk-note">${riskAdvice(score, rule.label)}</div>
+      </div>`;
+    });
+    document.getElementById('riskResults').innerHTML = html;
+  }
+  [tempSlider, humSlider, rainSlider, riskCropSelect].forEach(el => el.addEventListener('input', renderRisk));
+  riskCropSelect.addEventListener('change', renderRisk);
+  renderRisk();
+
+})();
+</script>
+</body>
+</html>
